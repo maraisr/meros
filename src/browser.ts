@@ -23,15 +23,10 @@ async function* generate<T>(
 		outer: while (!(result = await reader.read()).done) {
 			let chunk = decoder.decode(result.value, { stream: true });
 
-			idx_boundary = buffer.length;
+			// A boundary can start in the previous chunk and end in this one.
+			let start = Math.max(0, buffer.length - len_boundary + 1);
 			buffer += chunk;
-
-			let idx_chunk = chunk.indexOf(boundary);
-			// if the chunk has a boundary, simply use it
-			!!~idx_chunk
-				? (idx_boundary += idx_chunk)
-				: // if not lets search for it in our current buffer
-				  (idx_boundary = buffer.indexOf(boundary));
+			idx_boundary = buffer.indexOf(boundary, start);
 
 			payloads = [];
 			while (!!~idx_boundary) {

@@ -63,6 +63,30 @@ export default (meros: Meros, responder: Responder) => {
 		assert.equal(bodies(collection), ['one', 'two']);
 	});
 
+	Chunk('split opening boundary before a complete boundary', async () => {
+		const collection = await make_test((push) => {
+			push([preamble, '\r\n-']);
+			push(['--\r\n', makePart('one'), wrap, makePart('two'), tail]);
+		});
+
+		assert.equal(bodies(collection), ['one', 'two']);
+	});
+
+	Chunk('split part boundary before the closing boundary', async () => {
+		const delimiter = '\r\n--graphql';
+		const first = { data: { a: 1 }, hasNext: true };
+		const second = { incremental: [{ data: { b: 2 } }], hasNext: false };
+
+		for (let i = 1; i < delimiter.length; i++) {
+			const collection = await make_test((push) => {
+				push([wrap, makePart(first), delimiter.slice(0, i)]);
+				push([delimiter.slice(i), '\r\n', makePart(second), tail]);
+			}, 'graphql');
+
+			assert.equal(bodies(collection), [first, second]);
+		}
+	});
+
 	Chunk('goes rambo', async () => {
 		const result = [
 			randomBytes(2000).toString('base64'),

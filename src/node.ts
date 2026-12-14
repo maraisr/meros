@@ -19,15 +19,10 @@ async function* generate<T>(
 	let tmp;
 
 	outer: for await (let chunk of stream) {
-		idx_boundary = buffer.byteLength;
+		// A boundary can start in the previous chunk and end in this one.
+		let start = Math.max(0, buffer.byteLength - len_boundary + 1);
 		buffer = Buffer.concat([buffer, chunk]);
-
-		let idx_chunk = (chunk as Buffer).indexOf(boundary);
-		// if the chunk has a boundary, simply use it
-		!!~idx_chunk
-			? (idx_boundary += idx_chunk)
-			: // if not lets search for it in our current buffer
-			  (idx_boundary = buffer.indexOf(boundary));
+		idx_boundary = buffer.indexOf(boundary, start);
 
 		payloads = [];
 		while (!!~idx_boundary) {
